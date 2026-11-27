@@ -33961,10 +33961,10 @@ var init_bazaar = __esm({
   }
 });
 
-// .wrangler/tmp/bundle-XAJWwL/middleware-loader.entry.ts
+// .wrangler/tmp/bundle-vA6SDk/middleware-loader.entry.ts
 init_modules_watch_stub();
 
-// .wrangler/tmp/bundle-XAJWwL/middleware-insertion-facade.js
+// .wrangler/tmp/bundle-vA6SDk/middleware-insertion-facade.js
 init_modules_watch_stub();
 
 // src/worker.mjs
@@ -37553,13 +37553,38 @@ function createCache(ttlMs) {
   };
 }
 __name(createCache, "createCache");
+function plainFacilitator(baseUrl) {
+  const post = /* @__PURE__ */ __name(async (path, payload) => {
+    const t0 = Date.now();
+    const r = await fetch(baseUrl + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(25e3)
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`facilitator ${path} failed (${r.status})`);
+    return data;
+  }, "post");
+  return {
+    async getSupported() {
+      const r = await fetch(baseUrl + "/supported", { signal: AbortSignal.timeout(15e3) });
+      if (!r.ok) throw new Error(`facilitator supported failed (${r.status})`);
+      return r.json();
+    },
+    async verify(paymentPayload, paymentRequirements) {
+      return post("/verify", { x402Version: paymentPayload.x402Version, paymentPayload, paymentRequirements });
+    },
+    async settle(paymentPayload, paymentRequirements) {
+      return post("/settle", { x402Version: paymentPayload.x402Version, paymentPayload, paymentRequirements });
+    }
+  };
+}
+__name(plainFacilitator, "plainFacilitator");
 function createWorkerApp(config2 = {}, deps = {}) {
   const cfg = { ...workerConfig, ...config2 };
   const fetchImpl = deps.fetchImpl ?? fetch;
-  const facilitator = deps.facilitator ?? new HTTPFacilitatorClient({
-    url: cfg.facilitatorUrl,
-    ...deps.facilitatorAuth ? { createAuthHeaders: deps.facilitatorAuth } : {}
-  });
+  const facilitator = deps.facilitator ?? plainFacilitator(cfg.facilitatorUrl);
   const resourceServer = new x402ResourceServer(facilitator).register(cfg.network, new ExactEvmScheme());
   let initPromise = null;
   const ensureInit = /* @__PURE__ */ __name(() => {
@@ -37679,9 +37704,14 @@ function createWorkerApp(config2 = {}, deps = {}) {
       return c.json({ error: e.code ?? "upstream_unavailable", message: e.message }, e.status ?? 502);
     }
   }, "cachedJson");
-  const loadSdnEntries = /* @__PURE__ */ __name(async () => {
+  const loadSdnEntries = /* @__PURE__ */ __name(async (env) => {
     const { value, state } = await datasetCache.get("sdn", async () => {
-      const csv = await fetchBoundedText(OFAC_SDN_URL, fetchImpl);
+      let csv = null;
+      try {
+        csv = env?.OFAC ? await env.OFAC.get("sdn.csv") : null;
+      } catch {
+      }
+      if (!csv) csv = await fetchBoundedText(OFAC_SDN_URL, fetchImpl);
       const entries = parseSdnCsv(csv);
       if (!entries.length) {
         throw Object.assign(new Error("OFAC SDN parse yielded zero entries"), {
@@ -37694,7 +37724,7 @@ function createWorkerApp(config2 = {}, deps = {}) {
     return { ...value, cacheState: state };
   }, "loadSdnEntries");
   app.get("/v1/ofac", (c) => cachedJson(c, `ofac:${c.get("queryValue")}`, async () => {
-    const { entries, listDate, cacheState } = await loadSdnEntries();
+    const { entries, listDate, cacheState } = await loadSdnEntries(c.env);
     const matches = screenName(c.get("queryValue"), entries);
     return {
       found: matches.length > 0 && matches[0].score >= MATCH_THRESHOLD,
@@ -37823,7 +37853,7 @@ var jsonError = /* @__PURE__ */ __name(async (request, env, _ctx, middlewareCtx)
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
 
-// .wrangler/tmp/bundle-XAJWwL/middleware-insertion-facade.js
+// .wrangler/tmp/bundle-vA6SDk/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
@@ -37856,7 +37886,7 @@ function __facade_invoke__(request, env, ctx, dispatch, finalMiddleware) {
 }
 __name(__facade_invoke__, "__facade_invoke__");
 
-// .wrangler/tmp/bundle-XAJWwL/middleware-loader.entry.ts
+// .wrangler/tmp/bundle-vA6SDk/middleware-loader.entry.ts
 var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;

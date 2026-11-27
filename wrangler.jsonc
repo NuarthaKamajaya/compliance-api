@@ -6,6 +6,9 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [
+    { "binding": "OFAC", "id": "5125eed932fe4848bbf6deda7eb92964" }
+  ],
   "vars": {
     // Public, non-secret values.
     "FACILITATOR_URL": "https://facilitator.payai.network"
