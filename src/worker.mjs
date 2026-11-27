@@ -266,7 +266,7 @@ export function createWorkerApp(config = {}, deps = {}) {
     validateVat(c.get('queryValue'), fetchImpl)));
 
   app.get('/v1/screen', (c) => cachedJson(c, `screen:${c.get('queryValue')}`, async () => {
-    const { entries, listDate } = await loadSdnEntries();
+    const { entries, listDate } = await loadSdnEntries(c.env);
     const ofacResult = { matches: screenName(c.get('queryValue'), entries) };
     const verdict = screenVerdict(c.get('queryValue'), ofacResult);
     return { ...verdict, query: c.get('queryValue'), listDate, source: OFAC_SOURCE };
