@@ -20,7 +20,7 @@ export const workerConfig = {
   price: '$0.004',
   amount: '4000', // $0.004 in USDC (6 decimals)
   usdcAddress: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', // USDC on Base
-  facilitatorUrl: 'https://api.circle.com/v1/facilitator/x402',
+  facilitatorUrl: 'https://facilitator.payai.network',
   resultCacheTtlMs: 600000, // 10 min per-query result cache
   datasetCacheTtlMs: 86400000, // 24 h OFAC SDN dataset cache
   maxQueryChars: 200,
